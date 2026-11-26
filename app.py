@@ -357,7 +357,7 @@ def home():
     albums = list(settings.get("featured_albums") or [])
     albums.append({
         "id": "shared-memories",
-        "title": "Shared Memories",
+        "title": "Shared Memories With Guests",
         "photos": [
             {"url": item["url"], "name": item["name"]}
             for item in shared_records if item.get("url")

@@ -8,6 +8,7 @@ import cloudinary
 import cloudinary.api
 import cloudinary.uploader
 from cloudinary.exceptions import NotFound
+from werkzeug.exceptions import HTTPException
 import qrcode
 from PIL import Image, UnidentifiedImageError
 from qrcode.image.svg import SvgPathImage
@@ -294,6 +295,9 @@ def photo(photo_id):
     except NotFound:
         abort(404)
 
+    except HTTPException:
+        raise
+
     except Exception:
         current_app.logger.exception(
             "Could not retrieve wedding guest photo."
@@ -381,6 +385,51 @@ def approve_guest_photo(photo_id):
         return redirect(url_for("guest_memories.admin_gallery"))
 
     flash("Guest photo approved and added to Shared Memories.", "success")
+    return redirect(url_for("guest_memories.admin_gallery"))
+
+
+@guest_memories.route(
+    "/admin/guest-memories/approve-selected",
+    methods=["POST"]
+)
+def approve_selected_guest_photos():
+    require_admin()
+    check_guest_csrf()
+
+    photo_ids = list(dict.fromkeys(request.form.getlist("photo_ids")))
+    photo_ids = [
+        photo_id for photo_id in photo_ids
+        if photo_id.isalnum()
+    ]
+
+    if not photo_ids:
+        flash("Select at least one pending photo.", "error")
+        return redirect(url_for("guest_memories.admin_gallery"))
+
+    try:
+        configure_cloudinary()
+        public_ids = [
+            f"{CLOUDINARY_FOLDER}/{photo_id}"
+            for photo_id in photo_ids
+        ]
+        cloudinary.uploader.add_context(
+            {"approved": "true"},
+            public_ids
+        )
+    except Exception:
+        current_app.logger.exception(
+            "Bulk guest photo approval failed."
+        )
+        flash(
+            "Could not approve the selected photos. Please try again.",
+            "error"
+        )
+        return redirect(url_for("guest_memories.admin_gallery"))
+
+    flash(
+        f"{len(photo_ids)} guest photo(s) approved and added to Shared Memories.",
+        "success"
+    )
     return redirect(url_for("guest_memories.admin_gallery"))
 
 

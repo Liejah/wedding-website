@@ -1,54 +1,361 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guest Memories Admin</title>
+<title>Shared Memories With Guests</title>
 <style>
-*{box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#fff8f5;color:#432e2e;margin:0;padding:24px}
-main{max-width:1100px;margin:auto}
-a{color:#704444}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
-.card{background:white;border:1px solid #ead8d2;padding:10px}
-.card img{width:100%;height:180px;object-fit:cover}
-button{background:#7e4b4b;color:white;border:0;padding:10px 14px;cursor:pointer}
-.flash{padding:12px;background:#f2dfda;margin:12px 0}
+:root {
+  --ink:#302547; --muted:#777184; --brand:#7555e8;
+  --page:#f6f3fc; --line:#e9e3f3; --white:#fff;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; background:var(--page); color:var(--ink);
+  font-family:Inter,Arial,sans-serif;
+}
+main { width:min(1180px,100%); margin:auto; padding:28px 22px 60px }
+a { color:var(--brand); text-decoration:none }
+.topline { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap }
+.back { font-size:14px; color:var(--muted) }
+h1 { font-size:clamp(25px,4vw,34px); margin:24px 0 5px; letter-spacing:-.7px }
+.subtitle { color:var(--muted); margin:0 0 22px; line-height:1.5 }
+.folder {
+  display:flex; align-items:center; gap:14px; padding:17px;
+  background:var(--white); border:1px solid var(--line);
+  border-radius:17px; margin-bottom:22px;
+}
+.folder-icon {
+  width:48px; height:48px; display:grid; place-items:center;
+  border-radius:14px; background:#f0eaff; font-size:25px;
+}
+.folder strong { display:block; font-size:15px }
+.folder small { color:var(--muted); display:block; margin-top:4px }
+.toolbar {
+  display:flex; justify-content:space-between; align-items:center;
+  flex-wrap:wrap; gap:12px; margin:18px 0;
+}
+.filters { display:flex; gap:7px; flex-wrap:wrap }
+.filter {
+  border:1px solid var(--line); background:white; color:var(--ink);
+  border-radius:30px; padding:9px 15px; cursor:pointer;
+}
+.filter.active { background:#eee8ff; color:var(--brand); border-color:#d9ccff }
+.search {
+  border:1px solid var(--line); border-radius:12px; padding:11px 13px;
+  background:white; min-width:190px; outline-color:var(--brand);
+}
+.bulkbar {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; flex-wrap:wrap; background:white; border:1px solid var(--line);
+  padding:12px 14px; border-radius:14px; margin-bottom:17px;
+}
+.bulkbar label { display:flex; align-items:center; gap:9px; font-size:14px }
+input[type=checkbox] { width:18px; height:18px; accent-color:var(--brand); cursor:pointer }
+button { font:inherit }
+.primary {
+  border:0; border-radius:11px; padding:11px 16px;
+  color:white; background:var(--brand); font-weight:650; cursor:pointer;
+}
+.primary:disabled { opacity:.4; cursor:not-allowed }
+.grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+  gap:16px;
+}
+.card {
+  min-width:0; overflow:hidden; background:white; border:1px solid var(--line);
+  border-radius:15px; box-shadow:0 3px 12px #30254708;
+}
+.thumb {
+  display:block; width:100%; aspect-ratio:4/3; padding:0; border:0;
+  background:#eeeaf4; cursor:zoom-in; overflow:hidden;
+}
+.thumb img {
+  display:block; width:100%; height:100%; object-fit:cover;
+  transition:transform .2s ease;
+}
+.thumb:hover img { transform:scale(1.035) }
+.cardinfo { padding:11px 12px 12px }
+.cardhead { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.guest { font-size:14px; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.status {
+  font-size:10px; font-weight:750; letter-spacing:.35px;
+  padding:5px 7px; border-radius:20px; white-space:nowrap;
+}
+.pending { color:#956400; background:#fff2d2 }
+.approved { color:#24734b; background:#e4f6eb }
+.cardbottom {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:12px; color:var(--muted); font-size:12px;
+}
+.delete {
+  border:0; background:transparent; color:#b34b58; cursor:pointer;
+  padding:4px; font-size:12px;
+}
+.empty {
+  padding:48px 20px; text-align:center; background:white;
+  border:1px dashed #d8cfea; border-radius:16px; color:var(--muted);
+}
+.flash { padding:13px 15px; background:#eee8ff; border-radius:12px; margin:14px 0 }
+.flash.error { background:#fff0ee; color:#a43e36 }
+.flash.success { background:#e8f7ed; color:#246c43 }
+
+/* Fixed preview overlay: the gallery stays at its original scroll position. */
+.viewer {
+  display:none; position:fixed; inset:0; z-index:1000;
+  background:rgba(19,15,29,.94); color:white;
+  align-items:center; justify-content:center; padding:65px 22px 25px;
+}
+.viewer.open { display:flex }
+.viewer-content {
+  width:min(1100px,100%); height:100%; display:flex;
+  align-items:center; justify-content:center; flex-direction:column; gap:12px;
+}
+.viewer img {
+  display:block; max-width:100%; max-height:calc(100% - 65px);
+  object-fit:contain; border-radius:8px;
+}
+.viewer-caption { color:#eee; font-size:14px; text-align:center }
+.viewer-close {
+  position:absolute; top:17px; right:20px; border:0; border-radius:50%;
+  width:42px; height:42px; color:white; background:#ffffff20;
+  font-size:25px; cursor:pointer;
+}
+.viewer-nav {
+  position:absolute; top:50%; transform:translateY(-50%);
+  border:0; border-radius:50%; width:42px; height:42px;
+  background:#ffffff20; color:white; font-size:22px; cursor:pointer;
+}
+.viewer-prev { left:16px } .viewer-next { right:16px }
+[hidden] { display:none!important }
+@media(max-width:560px) {
+  main { padding:20px 13px 45px }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .cardinfo { padding:9px }
+  .search { width:100% }
+  .viewer { padding-left:12px; padding-right:12px }
+  .viewer-prev { left:5px } .viewer-next { right:5px }
+}
 </style>
 </head>
 <body>
 <main>
-<p><a href="{{ url_for('admin') }}">Back to main admin</a> · <a href="{{ url_for('guest_memories.gallery') }}">View public gallery</a></p>
-<h1>Guest Memories</h1>
-<p>Approve guest photos to publish them in Shared Memories. Pending photos remain private.</p>
-{% with messages = get_flashed_messages(with_categories=true) %}
-{% for category,message in messages %}
-<div class="flash">{{ message }}</div>
-{% endfor %}
-{% endwith %}
-{% if memories %}
-<div class="grid">
-{% for memory in memories %}
-<div class="card">
-<img src="{{ url_for('guest_memories.photo', photo_id=memory.id) }}" alt="">
-<p><strong>{{ memory.name }}</strong></p>
-<p><strong>{{ "APPROVED" if memory.approved else "PENDING APPROVAL" }}</strong></p>
-{% if not memory.approved %}
-<form method="post" action="{{ url_for('guest_memories.approve_guest_photo', photo_id=memory.id) }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<button type="submit">APPROVE PHOTO</button>
-</form>
-{% endif %}
-<form method="post" action="{{ url_for('guest_memories.delete_guest_photo', photo_id=memory.id) }}" onsubmit="return confirm('Delete this guest photo?');">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<button type="submit">DELETE PHOTO</button>
-</form>
-</div>
-{% endfor %}
-</div>
-{% else %}
-<p>No guest photos have been uploaded yet.</p>
-{% endif %}
+  <div class="topline">
+    <a class="back" href="{{ url_for('admin') }}">← Back to main admin</a>
+    <a class="back" href="{{ url_for('guest_memories.gallery') }}">View public gallery ↗</a>
+  </div>
+
+  <h1>Shared Memories With Guests</h1>
+  <p class="subtitle">One gallery for every photo uploaded through your wedding QR code.</p>
+
+  <section class="folder">
+    <div class="folder-icon">📁</div>
+    <div>
+      <strong>Shared Memories With Guests</strong>
+      <small>{{ memories|length }} photos · All QR uploads in one collection</small>
+    </div>
+  </section>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category,message in messages %}
+    <div class="flash {{ category }}">{{ message }}</div>
+  {% endfor %}
+  {% endwith %}
+
+  {% set pending_count = memories|selectattr("approved", "equalto", false)|list|length %}
+  {% set approved_count = memories|length - pending_count %}
+
+  <div class="toolbar">
+    <div class="filters" role="group" aria-label="Filter photos">
+      <button class="filter active" type="button" data-filter="all">All ({{ memories|length }})</button>
+      <button class="filter" type="button" data-filter="pending">Pending ({{ pending_count }})</button>
+      <button class="filter" type="button" data-filter="approved">Approved ({{ approved_count }})</button>
+    </div>
+    <input class="search" id="photoSearch" type="search" placeholder="Search guest name…">
+  </div>
+
+  {% if memories %}
+  <form id="bulkApproveForm" method="post"
+        action="{{ url_for('guest_memories.approve_selected_guest_photos') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+
+  <div class="bulkbar">
+    <label>
+      <input type="checkbox" id="selectAll">
+      Select all pending photos
+    </label>
+    <button class="primary" id="approveSelected" type="submit"
+            form="bulkApproveForm" disabled>
+      Approve selected (<span id="selectedCount">0</span>)
+    </button>
+  </div>
+
+  <section class="grid" id="photoGrid">
+    {% for memory in memories %}
+    <article class="card"
+             data-status="{{ 'approved' if memory.approved else 'pending' }}"
+             data-name="{{ memory.name|lower }}">
+      <button class="thumb preview-button" type="button"
+              data-src="{{ url_for('guest_memories.photo', photo_id=memory.id) }}"
+              data-name="{{ memory.name|e }}"
+              aria-label="Preview photo uploaded by {{ memory.name|e }}">
+        <img src="{{ url_for('guest_memories.photo', photo_id=memory.id) }}"
+             alt="Photo uploaded by {{ memory.name }}"
+             loading="lazy">
+      </button>
+      <div class="cardinfo">
+        <div class="cardhead">
+          <span class="guest" title="{{ memory.name }}">{{ memory.name }}</span>
+          <span class="status {{ 'approved' if memory.approved else 'pending' }}">
+            {{ "APPROVED" if memory.approved else "PENDING" }}
+          </span>
+        </div>
+        <div class="cardbottom">
+          {% if not memory.approved %}
+          <label>
+            <input class="photo-select" type="checkbox" name="photo_ids"
+                   value="{{ memory.id }}" form="bulkApproveForm"
+                   aria-label="Select photo from {{ memory.name }}">
+            Select
+          </label>
+          {% else %}
+          <span>Published</span>
+          {% endif %}
+          <form method="post"
+                action="{{ url_for('guest_memories.delete_guest_photo', photo_id=memory.id) }}"
+                onsubmit="return confirm('Delete this guest photo permanently?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="delete" type="submit">Delete</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  <p class="empty" id="noMatches" hidden>No photos match this filter.</p>
+  {% else %}
+  <div class="empty">No guest photos have been uploaded yet.</div>
+  {% endif %}
 </main>
+
+<div class="viewer" id="photoViewer" role="dialog" aria-modal="true"
+     aria-label="Photo preview">
+  <button class="viewer-close" id="closeViewer" type="button"
+          aria-label="Close preview">×</button>
+  <button class="viewer-nav viewer-prev" id="previousPhoto" type="button"
+          aria-label="Previous photo">‹</button>
+  <div class="viewer-content">
+    <img id="viewerImage" src="" alt="">
+    <div class="viewer-caption" id="viewerCaption"></div>
+  </div>
+  <button class="viewer-nav viewer-next" id="nextPhoto" type="button"
+          aria-label="Next photo">›</button>
+</div>
+
+<script>
+(() => {
+  const cards = [...document.querySelectorAll(".card")];
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  const search = document.getElementById("photoSearch");
+  const noMatches = document.getElementById("noMatches");
+  let activeFilter = "all";
+
+  function applyFilters() {
+    const term = (search?.value || "").trim().toLowerCase();
+    let shown = 0;
+    cards.forEach(card => {
+      const statusMatch = activeFilter === "all" || card.dataset.status === activeFilter;
+      const nameMatch = card.dataset.name.includes(term);
+      const visible = statusMatch && nameMatch;
+      card.hidden = !visible;
+      if (visible) shown++;
+    });
+    if (noMatches) noMatches.hidden = shown !== 0;
+  }
+
+  filters.forEach(button => button.addEventListener("click", () => {
+    activeFilter = button.dataset.filter;
+    filters.forEach(item => item.classList.toggle("active", item === button));
+    applyFilters();
+  }));
+  search?.addEventListener("input", applyFilters);
+
+  const selectAll = document.getElementById("selectAll");
+  const checkboxes = [...document.querySelectorAll(".photo-select")];
+  const approveButton = document.getElementById("approveSelected");
+  const selectedCount = document.getElementById("selectedCount");
+
+  function updateSelection() {
+    const selected = checkboxes.filter(box => box.checked);
+    if (selectedCount) selectedCount.textContent = selected.length;
+    if (approveButton) approveButton.disabled = selected.length === 0;
+    if (selectAll) {
+      selectAll.checked = checkboxes.length > 0 && selected.length === checkboxes.length;
+      selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+    }
+  }
+
+  checkboxes.forEach(box => box.addEventListener("change", updateSelection));
+  selectAll?.addEventListener("change", () => {
+    checkboxes.forEach(box => {
+      if (!box.closest(".card").hidden) box.checked = selectAll.checked;
+    });
+    updateSelection();
+  });
+
+  // The overlay is outside the gallery and does not replace or rebuild it.
+  const viewer = document.getElementById("photoViewer");
+  const viewerImage = document.getElementById("viewerImage");
+  const viewerCaption = document.getElementById("viewerCaption");
+  const previewButtons = [...document.querySelectorAll(".preview-button")];
+  let currentIndex = 0;
+  let previousOverflow = "";
+
+  function showPhoto(index) {
+    const available = previewButtons.filter(button => !button.closest(".card").hidden);
+    if (!available.length) return;
+    currentIndex = (index + available.length) % available.length;
+    const button = available[currentIndex];
+    viewerImage.src = button.dataset.src;
+    viewerImage.alt = "Photo uploaded by " + button.dataset.name;
+    viewerCaption.textContent = "Uploaded by " + button.dataset.name;
+    viewer.dataset.current = button.dataset.src;
+  }
+
+  function openViewer(button) {
+    const available = previewButtons.filter(item => !item.closest(".card").hidden);
+    const index = available.indexOf(button);
+    if (index < 0) return;
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    viewer.classList.add("open");
+    showPhoto(index);
+    document.getElementById("closeViewer").focus();
+  }
+
+  function closeViewer() {
+    viewer.classList.remove("open");
+    viewerImage.src = "";
+    document.body.style.overflow = previousOverflow;
+  }
+
+  previewButtons.forEach(button => button.addEventListener("click", () => openViewer(button)));
+  document.getElementById("closeViewer").addEventListener("click", closeViewer);
+  document.getElementById("previousPhoto").addEventListener("click", () => showPhoto(currentIndex - 1));
+  document.getElementById("nextPhoto").addEventListener("click", () => showPhoto(currentIndex + 1));
+  viewer.addEventListener("click", event => {
+    if (event.target === viewer) closeViewer();
+  });
+  document.addEventListener("keydown", event => {
+    if (!viewer.classList.contains("open")) return;
+    if (event.key === "Escape") closeViewer();
+    if (event.key === "ArrowLeft") showPhoto(currentIndex - 1);
+    if (event.key === "ArrowRight") showPhoto(currentIndex + 1);
+  });
+
+  updateSelection();
+})();
+</script>
 </body>
 </html>
