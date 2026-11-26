@@ -20,7 +20,7 @@ button{background:#7e4b4b;color:white;border:0;padding:10px 14px;cursor:pointer}
 <main>
 <p><a href="{{ url_for('admin') }}">Back to main admin</a> · <a href="{{ url_for('guest_memories.gallery') }}">View public gallery</a></p>
 <h1>Guest Memories</h1>
-<p>Delete photos you do not want displayed in the public gallery.</p>
+<p>Approve guest photos to publish them in Shared Memories. Pending photos remain private.</p>
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% for category,message in messages %}
 <div class="flash">{{ message }}</div>
@@ -32,6 +32,13 @@ button{background:#7e4b4b;color:white;border:0;padding:10px 14px;cursor:pointer}
 <div class="card">
 <img src="{{ url_for('guest_memories.photo', photo_id=memory.id) }}" alt="">
 <p><strong>{{ memory.name }}</strong></p>
+<p><strong>{{ "APPROVED" if memory.approved else "PENDING APPROVAL" }}</strong></p>
+{% if not memory.approved %}
+<form method="post" action="{{ url_for('guest_memories.approve_guest_photo', photo_id=memory.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit">APPROVE PHOTO</button>
+</form>
+{% endif %}
 <form method="post" action="{{ url_for('guest_memories.delete_guest_photo', photo_id=memory.id) }}" onsubmit="return confirm('Delete this guest photo?');">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <button type="submit">DELETE PHOTO</button>

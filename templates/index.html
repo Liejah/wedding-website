@@ -1333,9 +1333,12 @@ footer{
                         <div class="wedding-album-slide">
 
                             <img
-                                src="{{ url_for('uploaded_file', filename=photo) }}"
+                                src="{{ photo.url if photo is mapping else url_for('uploaded_file', filename=photo) }}"
                                 alt="{{ album.title }}"
                             >
+                            {% if photo is mapping and photo.name %}
+                            <p class="shared-memory-guest-name">{{ photo.name }}</p>
+                            {% endif %}
 
                         </div>
 
@@ -1576,7 +1579,7 @@ footer{
                 <div class="featured-album-cover">
 
                     <img
-                        src="{{ url_for('uploaded_file', filename=album.photos[0]) }}"
+                        src="{{ album.photos[0].url if album.photos[0] is mapping else url_for('uploaded_file', filename=album.photos[0]) }}"
                         alt="{{ album.title }}"
                     >
 
@@ -2559,8 +2562,11 @@ function showFeaturedPhoto() {
         return;
     }
 
-    const filename =
+    const photo =
         album.photos[currentFeaturedPhoto];
+    const filename = photo && typeof photo === "object"
+        ? photo.url
+        : photo;
 
     const image =
         document.getElementById("featuredViewerImage");
@@ -2575,19 +2581,20 @@ function showFeaturedPhoto() {
         return;
     }
 
-    image.src =
-        "{{ url_for('uploaded_file', filename='PLACEHOLDER') }}"
-            .replace(
-                "PLACEHOLDER",
-                encodeURIComponent(filename)
-            );
+    image.src = /^https?:\\/\\//i.test(filename)
+        ? filename
+        : "{{ url_for('uploaded_file', filename='PLACEHOLDER') }}"
+            .replace("PLACEHOLDER", encodeURIComponent(filename));
 
     image.alt =
         album.title || "Wedding photo";
 
     if (title) {
         title.textContent =
-            album.title || "";
+            (album.title || "") +
+            (photo && typeof photo === "object" && photo.name
+                ? " · " + photo.name
+                : "");
     }
 
     if (counter) {

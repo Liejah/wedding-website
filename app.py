@@ -344,9 +344,30 @@ def admin_required(function):
 @app.route("/")
 def home():
 
+    settings = load_settings()
+    try:
+        from guest_memories import load_approved_guest_records
+        shared_records = load_approved_guest_records()
+    except Exception:
+        app.logger.exception("Shared Memories could not be loaded.")
+        shared_records = []
+
+    # Build a temporary homepage album without changing wedding_settings.json.
+    settings = dict(settings)
+    albums = list(settings.get("featured_albums") or [])
+    albums.append({
+        "id": "shared-memories",
+        "title": "Shared Memories",
+        "photos": [
+            {"url": item["url"], "name": item["name"]}
+            for item in shared_records if item.get("url")
+        ]
+    })
+    settings["featured_albums"] = albums
+
     return render_template(
         "index.html",
-        settings=load_settings(),
+        settings=settings,
         photos=get_photos()
     )
 

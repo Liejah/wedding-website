@@ -112,7 +112,8 @@ def load_guest_records():
                     resource.get("created_at", "")
                 ),
                 "filename": public_id,
-                "url": resource.get("secure_url", "")
+                "url": resource.get("secure_url", ""),
+                "approved": str(custom.get("approved", "")).lower() == "true"
             })
 
         next_cursor = result.get("next_cursor")
@@ -125,6 +126,13 @@ def load_guest_records():
         key=lambda item: item.get("created_at", ""),
         reverse=True
     )
+
+
+def load_approved_guest_records():
+    return [
+        record for record in load_guest_records()
+        if record.get("approved") is True
+    ]
 
 
 def upload_guest_photo(raw_data, guest_name, image_format, photo_id):
@@ -141,7 +149,8 @@ def upload_guest_photo(raw_data, guest_name, image_format, photo_id):
         unique_filename=False,
         context={
             "guest_name": guest_name,
-            "created_at": created_at
+            "created_at": created_at,
+            "approved": "false"
         }
     )
 
@@ -166,7 +175,10 @@ def gallery():
 
     return render_template(
         "memories.html",
-        memories=records,
+        memories=[
+            record for record in records
+            if record.get("approved") is True
+        ],
         csrf_token=guest_csrf_token()
     )
 
@@ -243,7 +255,7 @@ def upload():
         return redirect(url_for("guest_memories.gallery"))
 
     flash(
-        "Your photo has been added to the wedding memories!",
+        "Your photo was submitted and is awaiting approval.",
         "success"
     )
 
@@ -260,8 +272,17 @@ def photo(photo_id):
 
         result = cloudinary.api.resource(
             f"{CLOUDINARY_FOLDER}/{photo_id}",
-            resource_type="image"
+            resource_type="image",
+            context=True
         )
+
+        context = result.get("context") or {}
+        custom = context.get("custom") or {}
+        approved = str(custom.get("approved", "")).lower() == "true"
+
+        # Pending photos are visible only to an authenticated admin.
+        if not approved and session.get("admin_logged_in") is not True:
+            abort(404)
 
         secure_url = result.get("secure_url")
 
@@ -335,6 +356,32 @@ def admin_gallery():
         memories=records,
         csrf_token=guest_csrf_token()
     )
+
+
+@guest_memories.route(
+    "/admin/guest-memories/approve/<photo_id>",
+    methods=["POST"]
+)
+def approve_guest_photo(photo_id):
+    require_admin()
+    check_guest_csrf()
+
+    if not photo_id.isalnum():
+        abort(404)
+
+    try:
+        configure_cloudinary()
+        cloudinary.uploader.add_context(
+            {"approved": "true"},
+            [f"{CLOUDINARY_FOLDER}/{photo_id}"]
+        )
+    except Exception:
+        current_app.logger.exception("Guest photo approval failed.")
+        flash("Could not approve this photo. Please try again.", "error")
+        return redirect(url_for("guest_memories.admin_gallery"))
+
+    flash("Guest photo approved and added to Shared Memories.", "success")
+    return redirect(url_for("guest_memories.admin_gallery"))
 
 
 @guest_memories.route(
