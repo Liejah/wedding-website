@@ -1236,7 +1236,7 @@ footer{
 
         {% if settings.featured_albums %}
 
-            {% for album in settings.featured_albums %}
+            {% for album in settings.featured_albums if album.id != 'shared-memories' %}
 
             <button
                 type="button"
@@ -1302,7 +1302,7 @@ footer{
 
         {% if settings.featured_albums %}
 
-            {% for album in settings.featured_albums %}
+            {% for album in settings.featured_albums if album.id != 'shared-memories' %}
 
             <div
                 class="wedding-album-content"
@@ -1539,94 +1539,53 @@ footer{
 ========================= -->
 
 
+
 <!-- ==================================================
-     FEATURED PHOTO ALBUMS
+     SHARED MEMORIES FOLDER
 ================================================== -->
 
-<section
-    class="featured-albums"
-    id="featuredAlbums"
->
+{% if settings.featured_albums|selectattr('id', 'equalto', 'shared-memories')|selectattr('photos')|list %}
+<section class="featured-albums" id="sharedMemoriesFolder">
 
-    <p class="rose-label">
-        OUR MEMORIES
-    </p>
-
-    <h2>
-        Featured <em>Photos</em>
-    </h2>
-
+    <p class="rose-label">OUR MEMORIES</p>
+    <h2>Shared <em>Memories With Guests</em></h2>
     <p class="description">
-        A few beautiful moments from our journey together.
+        Photos shared by our family and friends.
     </p>
 
+    {% for album in settings.featured_albums if album.id == 'shared-memories' and album.photos %}
 
-    {% if settings.featured_albums %}
+    <div class="shared-folder-wrap">
 
-    <div class="featured-album-grid">
+        <button
+            type="button"
+            class="shared-folder-card"
+            onclick="openSharedMemoriesGallery()"
+            aria-label="Open Shared Memories With Guests"
+        >
+            <div class="shared-folder-cover">
+                <img
+                    src="{{ album.photos[0].url if album.photos[0] is mapping else url_for('uploaded_file', filename=album.photos[0]) }}"
+                    alt="Shared memories folder cover"
+                >
+                <span class="shared-folder-symbol" aria-hidden="true">?</span>
+            </div>
 
-        {% for album in settings.featured_albums %}
-
-            {% if album.photos %}
-
-            <button
-                type="button"
-                class="featured-album-card"
-                onclick="openFeaturedAlbum({{ loop.index0 }})"
-                aria-label="Open {{ album.title }}"
-            >
-
-                <div class="featured-album-cover">
-
-                    <img
-                        src="{{ album.photos[0].url if album.photos[0] is mapping else url_for('uploaded_file', filename=album.photos[0]) }}"
-                        alt="{{ album.title }}"
-                    >
-
-                    <div class="featured-album-overlay">
-
-                        <span class="featured-album-icon">
-                            &#9825;
-                        </span>
-
-                        <span>
-                            VIEW PHOTOS
-                        </span>
-
-                    </div>
-
-                </div>
-
-                <div class="featured-album-info">
-
-                    <h3>
-                        {{ album.title }}
-                    </h3>
-
-                    <span>
-                        {{ album.photos|length }}
-                        {% if album.photos|length == 1 %}
-                            PHOTO
-                        {% else %}
-                            PHOTOS
-                        {% endif %}
-                    </span>
-
-                </div>
-
-            </button>
-
-            {% endif %}
-
-        {% endfor %}
+            <div class="shared-folder-details">
+                <h3>Shared Memories With Guests</h3>
+                <span>
+                    {{ album.photos|length }}
+                    {% if album.photos|length == 1 %}PHOTO{% else %}PHOTOS{% endif %}
+                </span>
+            </div>
+        </button>
 
     </div>
 
-    {% endif %}
+    {% endfor %}
 
 </section>
-
-
+{% endif %}
 <!-- ==================================================
      FEATURED ALBUM STYLES
 ================================================== -->
@@ -2295,465 +2254,457 @@ setInterval(
 </script>
 
 
+
 <!-- ==================================================
-     FEATURED PHOTO ALBUM VIEWER
+     SHARED MEMORIES GALLERY AND PHOTO PREVIEW
 ================================================== -->
 
-<div
-    id="featuredViewer"
-    class="featured-viewer"
-    aria-hidden="true"
->
+{% if settings.featured_albums|selectattr('id', 'equalto', 'shared-memories')|selectattr('photos')|list %}
+<div id="sharedMemoriesViewer" class="shared-gallery-overlay"
+     aria-hidden="true">
 
-    <button
-        type="button"
-        class="featured-viewer-close"
-        onclick="closeFeaturedAlbum()"
-        aria-label="Close"
-    >
-        &times;
-    </button>
+    <div class="shared-gallery-window">
 
+        <div class="shared-gallery-header">
+            <div>
+                <p class="rose-label">OUR MEMORIES</p>
+                <h2 id="sharedGalleryHeading">Shared Memories With Guests</h2>
+                <p id="sharedGalleryCount" class="description"></p>
+            </div>
+            <button type="button" class="shared-gallery-close"
+                    onclick="closeSharedMemoriesGallery()" aria-label="Close">
+                &times;
+            </button>
+        </div>
 
-    <button
-        type="button"
-        class="featured-viewer-prev"
-        onclick="previousFeaturedPhoto()"
-        aria-label="Previous photo"
-    >
-        &times;
-    </button>
+        <div id="sharedGalleryGrid" class="shared-gallery-grid"></div>
 
+        <div id="sharedPhotoPreview" class="shared-photo-preview" hidden>
+            <div class="shared-preview-toolbar">
+                <button type="button" onclick="backToSharedGallery()">? Back to photos</button>
+                <span id="sharedPreviewCounter"></span>
+            </div>
 
-    <div class="featured-viewer-content">
+            <div class="shared-preview-stage">
+                <button type="button" class="shared-preview-nav"
+                        onclick="previousSharedPhoto()" aria-label="Previous photo">?</button>
+                <img id="sharedPreviewImage" src="" alt="">
+                <button type="button" class="shared-preview-nav"
+                        onclick="nextSharedPhoto()" aria-label="Next photo">?</button>
+            </div>
 
-        <img
-            id="featuredViewerImage"
-            src=""
-            alt=""
-        >
-
-        <div
-            id="featuredViewerTitle"
-            class="featured-viewer-title"
-        ></div>
-
-        <div
-            id="featuredViewerCounter"
-            class="featured-viewer-counter"
-        ></div>
+            <p id="sharedPreviewName" class="shared-preview-name"></p>
+        </div>
 
     </div>
-
-
-    <button
-        type="button"
-        class="featured-viewer-next"
-        onclick="nextFeaturedPhoto()"
-        aria-label="Next photo"
-    >
-        &times;
-    </button>
-
 </div>
-
+{% endif %}
 
 <style>
+.shared-folder-wrap {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
 
-.featured-viewer {
+.shared-folder-card {
+    display: block;
+    width: min(100%, 340px);
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+    cursor: pointer;
+    border: 1px solid rgba(117,85,232,.16);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(48,37,71,.09);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.shared-folder-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 13px 32px rgba(48,37,71,.14);
+}
+
+.shared-folder-cover {
+    position: relative;
+    height: 190px;
+    overflow: hidden;
+    background: #f6f3fc;
+}
+
+.shared-folder-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.shared-folder-symbol {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(117,85,232,.88);
+    font-size: 27px;
+}
+
+.shared-folder-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+}
+
+.shared-folder-details h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.shared-folder-details span {
+    white-space: nowrap;
+    color: #7555e8;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.shared-gallery-overlay {
     position: fixed;
     inset: 0;
     z-index: 10000;
     display: none;
     align-items: center;
     justify-content: center;
-    background: rgba(0,0,0,.94);
-    padding: 30px;
+    padding: 20px;
+    background: rgba(28,22,39,.76);
 }
 
-.featured-viewer.open {
+.shared-gallery-overlay.open {
     display: flex;
 }
 
-.featured-viewer-content {
-    max-width: 90vw;
-    max-height: 90vh;
-    text-align: center;
+.shared-gallery-window {
+    width: min(100%, 1000px);
+    max-height: 88vh;
+    overflow: auto;
+    padding: 24px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 20px 70px rgba(0,0,0,.3);
+}
+
+.shared-gallery-header {
     display: flex;
-    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.shared-gallery-header h2 {
+    margin: 4px 0;
+}
+
+.shared-gallery-header .description {
+    margin: 4px 0;
+}
+
+.shared-gallery-close {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    background: #f2eefb;
+    color: #6040d0;
+    font-size: 29px;
+}
+
+.shared-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 13px;
+}
+
+.shared-gallery-thumb {
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #f6f3fc;
+    text-align: left;
+}
+
+.shared-gallery-thumb img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+.shared-gallery-thumb span {
+    display: block;
+    padding: 8px 10px;
+    overflow: hidden;
+    color: #302547;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shared-photo-preview {
+    margin-top: 10px;
+}
+
+.shared-photo-preview[hidden] {
+    display: none;
+}
+
+.shared-preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    color: #6040d0;
+    font-size: 13px;
+}
+
+.shared-preview-toolbar button {
+    border: 0;
+    border-radius: 20px;
+    padding: 9px 14px;
+    background: #f2eefb;
+    color: #6040d0;
+    cursor: pointer;
+}
+
+.shared-preview-stage {
+    display: flex;
     align-items: center;
     justify-content: center;
+    gap: 12px;
+    min-height: 260px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f6f3fc;
 }
 
-#featuredViewerImage {
+#sharedPreviewImage {
     display: block;
-    max-width: 85vw;
-    max-height: 78vh;
     width: auto;
     height: auto;
+    max-width: min(68vw, 680px);
+    max-height: 56vh;
     object-fit: contain;
     border-radius: 8px;
-    box-shadow: 0 15px 60px rgba(0,0,0,.5);
 }
 
-.featured-viewer-title {
-    color: white;
-    margin-top: 15px;
-    font-size: 20px;
-}
-
-.featured-viewer-counter {
-    color: rgba(255,255,255,.7);
-    margin-top: 6px;
-    font-size: 13px;
-    letter-spacing: 2px;
-}
-
-.featured-viewer-close,
-.featured-viewer-prev,
-.featured-viewer-next {
-    position: absolute;
-    border: 0;
-    background: rgba(255,255,255,.12);
-    color: white;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background .2s ease;
-}
-
-.featured-viewer-close:hover,
-.featured-viewer-prev:hover,
-.featured-viewer-next:hover {
-    background: rgba(255,255,255,.25);
-}
-
-.featured-viewer-close {
-    top: 20px;
-    right: 25px;
-    width: 48px;
+.shared-preview-nav {
+    flex: 0 0 auto;
+    width: 38px;
     height: 48px;
-    border-radius: 50%;
-    font-size: 34px;
-    line-height: 1;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    color: #6040d0;
+    background: #fff;
+    font-size: 30px;
 }
 
-.featured-viewer-prev,
-.featured-viewer-next {
-    top: 50%;
-    transform: translateY(-50%);
-    width: 55px;
-    height: 75px;
-    border-radius: 12px;
-    font-size: 55px;
-    line-height: 1;
-}
-
-.featured-viewer-prev {
-    left: 20px;
-}
-
-.featured-viewer-next {
-    right: 20px;
+.shared-preview-name {
+    margin: 12px 0 0;
+    text-align: center;
+    color: #6040d0;
+    font-size: 14px;
 }
 
 @media (max-width: 600px) {
+    .shared-gallery-overlay {
+        padding: 10px;
+    }
 
-    .featured-viewer {
+    .shared-gallery-window {
+        max-height: 92vh;
         padding: 15px;
+        border-radius: 14px;
     }
 
-    #featuredViewerImage {
-        max-width: 92vw;
-        max-height: 75vh;
+    .shared-gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
     }
 
-    .featured-viewer-prev,
-    .featured-viewer-next {
-        width: 45px;
-        height: 60px;
-        font-size: 42px;
+    .shared-folder-card {
+        width: min(100%, 320px);
     }
 
-    .featured-viewer-prev {
-        left: 8px;
+    #sharedPreviewImage {
+        max-width: 65vw;
+        max-height: 48vh;
     }
 
-    .featured-viewer-next {
-        right: 8px;
+    .shared-preview-stage {
+        gap: 5px;
+        padding: 6px;
     }
 
+    .shared-preview-nav {
+        width: 32px;
+        height: 42px;
+    }
 }
-
-
-/* Make the album cards clearly clickable */
-
-.featured-album-card {
-    position: relative;
-}
-
-.featured-album-card:active {
-    transform: scale(.98);
-}
-
 </style>
 
-
 <script>
-
 const featuredAlbums =
-    {{ settings.featured_albums|default([])|tojson }};
+    {{ settings.featured_albums|default([])|selectattr('id', 'equalto', 'shared-memories')|selectattr('photos')|list|tojson }};
 
-let currentFeaturedAlbum = 0;
-let currentFeaturedPhoto = 0;
+const sharedUploadUrlTemplate =
+    "{{ url_for('uploaded_file', filename='__SHARED_FILENAME__') }}";
 
+let activeSharedAlbum = null;
+let activeSharedPhotoIndex = 0;
 
-function openFeaturedAlbum(albumIndex) {
+function sharedPhotoUrl(photo) {
+    const value = photo && typeof photo === "object" ? photo.url : photo;
+    if (!value) return "";
+    if (/^https?:\/\//i.test(value) || value.startsWith("/")) return value;
+    return sharedUploadUrlTemplate.replace(
+        "__SHARED_FILENAME__",
+        encodeURIComponent(value)
+    );
+}
 
-    const album =
-        featuredAlbums[albumIndex];
+function openSharedMemoriesGallery() {
+    activeSharedAlbum = featuredAlbums.find(
+        album => album && album.id === "shared-memories"
+    );
 
-    if (!album || !album.photos || !album.photos.length) {
-        return;
-    }
+    if (!activeSharedAlbum || !activeSharedAlbum.photos ||
+        !activeSharedAlbum.photos.length) return;
 
-    currentFeaturedAlbum = albumIndex;
-    currentFeaturedPhoto = 0;
+    const viewer = document.getElementById("sharedMemoriesViewer");
+    const grid = document.getElementById("sharedGalleryGrid");
+    const preview = document.getElementById("sharedPhotoPreview");
 
-    showFeaturedPhoto();
+    grid.replaceChildren();
+    preview.hidden = true;
+    grid.hidden = false;
 
-    const viewer =
-        document.getElementById("featuredViewer");
+    document.getElementById("sharedGalleryCount").textContent =
+        activeSharedAlbum.photos.length +
+        (activeSharedAlbum.photos.length === 1 ? " photo" : " photos");
 
-    if (!viewer) {
-        return;
-    }
+    activeSharedAlbum.photos.forEach((photo, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "shared-gallery-thumb";
+        button.addEventListener("click", () => openSharedPhoto(index));
+
+        const img = document.createElement("img");
+        img.src = sharedPhotoUrl(photo);
+        img.alt = photo && typeof photo === "object" && photo.name
+            ? photo.name : "Wedding memory";
+        img.loading = "lazy";
+
+        const caption = document.createElement("span");
+        caption.textContent =
+            photo && typeof photo === "object" && photo.name
+                ? photo.name : "Shared memory";
+
+        button.append(img, caption);
+        grid.appendChild(button);
+    });
 
     viewer.classList.add("open");
     viewer.setAttribute("aria-hidden", "false");
-
     document.body.style.overflow = "hidden";
 }
 
+function openSharedPhoto(index) {
+    if (!activeSharedAlbum || !activeSharedAlbum.photos[index]) return;
 
-function closeFeaturedAlbum() {
+    activeSharedPhotoIndex = index;
+    const photo = activeSharedAlbum.photos[index];
 
-    const viewer =
-        document.getElementById("featuredViewer");
+    document.getElementById("sharedGalleryGrid").hidden = true;
+    document.getElementById("sharedPhotoPreview").hidden = false;
 
-    if (!viewer) {
-        return;
-    }
+    const image = document.getElementById("sharedPreviewImage");
+    image.src = sharedPhotoUrl(photo);
+    image.alt = photo && typeof photo === "object" && photo.name
+        ? photo.name : "Wedding memory";
 
+    document.getElementById("sharedPreviewName").textContent =
+        photo && typeof photo === "object" && photo.name
+            ? photo.name : "Shared memory";
+
+    document.getElementById("sharedPreviewCounter").textContent =
+        (index + 1) + " / " + activeSharedAlbum.photos.length;
+}
+
+function backToSharedGallery() {
+    document.getElementById("sharedPhotoPreview").hidden = true;
+    document.getElementById("sharedGalleryGrid").hidden = false;
+    document.getElementById("sharedPreviewImage").src = "";
+}
+
+function nextSharedPhoto() {
+    if (!activeSharedAlbum || !activeSharedAlbum.photos.length) return;
+    openSharedPhoto(
+        (activeSharedPhotoIndex + 1) % activeSharedAlbum.photos.length
+    );
+}
+
+function previousSharedPhoto() {
+    if (!activeSharedAlbum || !activeSharedAlbum.photos.length) return;
+    openSharedPhoto(
+        (activeSharedPhotoIndex - 1 + activeSharedAlbum.photos.length) %
+        activeSharedAlbum.photos.length
+    );
+}
+
+function closeSharedMemoriesGallery() {
+    const viewer = document.getElementById("sharedMemoriesViewer");
+    if (!viewer) return;
     viewer.classList.remove("open");
     viewer.setAttribute("aria-hidden", "true");
-
+    document.getElementById("sharedPreviewImage").src = "";
     document.body.style.overflow = "";
 }
 
+document.addEventListener("keydown", function(event) {
+    const viewer = document.getElementById("sharedMemoriesViewer");
+    if (!viewer || !viewer.classList.contains("open")) return;
 
-function showFeaturedPhoto() {
-
-    const album =
-        featuredAlbums[currentFeaturedAlbum];
-
-    if (!album || !album.photos || !album.photos.length) {
-        return;
+    if (event.key === "Escape") {
+        if (!document.getElementById("sharedPhotoPreview").hidden) {
+            backToSharedGallery();
+        } else {
+            closeSharedMemoriesGallery();
+        }
+    } else if (!document.getElementById("sharedPhotoPreview").hidden) {
+        if (event.key === "ArrowRight") nextSharedPhoto();
+        if (event.key === "ArrowLeft") previousSharedPhoto();
     }
+});
 
-    const photo =
-        album.photos[currentFeaturedPhoto];
-    const filename = photo && typeof photo === "object"
-        ? photo.url
-        : photo;
+const sharedMemoriesViewerElement =
+    document.getElementById("sharedMemoriesViewer");
 
-    const image =
-        document.getElementById("featuredViewerImage");
-
-    const title =
-        document.getElementById("featuredViewerTitle");
-
-    const counter =
-        document.getElementById("featuredViewerCounter");
-
-    if (!image) {
-        return;
-    }
-
-    image.src = /^https?:\\/\\//i.test(filename)
-        ? filename
-        : "{{ url_for('uploaded_file', filename='PLACEHOLDER') }}"
-            .replace("PLACEHOLDER", encodeURIComponent(filename));
-
-    image.alt =
-        album.title || "Wedding photo";
-
-    if (title) {
-        title.textContent =
-            (album.title || "") +
-            (photo && typeof photo === "object" && photo.name
-                ? " · " + photo.name
-                : "");
-    }
-
-    if (counter) {
-        counter.textContent =
-            (currentFeaturedPhoto + 1) +
-            " / " +
-            album.photos.length;
-    }
-
+if (sharedMemoriesViewerElement) {
+    sharedMemoriesViewerElement.addEventListener("click", function(event) {
+        if (event.target === this) closeSharedMemoriesGallery();
+    });
 }
-
-
-function nextFeaturedPhoto() {
-
-    const album =
-        featuredAlbums[currentFeaturedAlbum];
-
-    if (!album || !album.photos.length) {
-        return;
-    }
-
-    currentFeaturedPhoto =
-        (currentFeaturedPhoto + 1) %
-        album.photos.length;
-
-    showFeaturedPhoto();
-}
-
-
-function previousFeaturedPhoto() {
-
-    const album =
-        featuredAlbums[currentFeaturedAlbum];
-
-    if (!album || !album.photos.length) {
-        return;
-    }
-
-    currentFeaturedPhoto =
-        (currentFeaturedPhoto - 1 +
-            album.photos.length) %
-        album.photos.length;
-
-    showFeaturedPhoto();
-}
-
-
-/* Keyboard navigation */
-
-document.addEventListener(
-    "keydown",
-    function(event) {
-
-        const viewer =
-            document.getElementById("featuredViewer");
-
-        if (!viewer ||
-            !viewer.classList.contains("open")) {
-            return;
-        }
-
-        if (event.key === "Escape") {
-            closeFeaturedAlbum();
-        }
-
-        if (event.key === "ArrowRight") {
-            nextFeaturedPhoto();
-        }
-
-        if (event.key === "ArrowLeft") {
-            previousFeaturedPhoto();
-        }
-
-    }
-);
-
-
-/* Click the dark background to close */
-
-document.addEventListener(
-    "click",
-    function(event) {
-
-        const viewer =
-            document.getElementById("featuredViewer");
-
-        if (!viewer ||
-            !viewer.classList.contains("open")) {
-            return;
-        }
-
-        if (event.target === viewer) {
-            closeFeaturedAlbum();
-        }
-
-    }
-);
-
-
-/* Touch swipe */
-
-let featuredTouchStartX = 0;
-let featuredTouchEndX = 0;
-
-
-document.addEventListener(
-    "touchstart",
-    function(event) {
-
-        const viewer =
-            document.getElementById("featuredViewer");
-
-        if (!viewer ||
-            !viewer.classList.contains("open")) {
-            return;
-        }
-
-        featuredTouchStartX =
-            event.changedTouches[0].screenX;
-
-    },
-    { passive: true }
-);
-
-
-document.addEventListener(
-    "touchend",
-    function(event) {
-
-        const viewer =
-            document.getElementById("featuredViewer");
-
-        if (!viewer ||
-            !viewer.classList.contains("open")) {
-            return;
-        }
-
-        featuredTouchEndX =
-            event.changedTouches[0].screenX;
-
-        const difference =
-            featuredTouchStartX -
-            featuredTouchEndX;
-
-        if (Math.abs(difference) < 50) {
-            return;
-        }
-
-        if (difference > 0) {
-            nextFeaturedPhoto();
-        }
-        else {
-            previousFeaturedPhoto();
-        }
-
-    },
-    { passive: true }
-);
-
 </script>
 
 
@@ -2946,9 +2897,8 @@ document.addEventListener(
 );
 </script>
 
-</body>
-</html>
 
+<style>
 /* =========================
    ANDROID / MOBILE PHOTOS
 ========================= */
@@ -3010,3 +2960,6 @@ body{
     max-width:100%;
     overflow-x:hidden;
 }
+</style>
+</body>
+</html>
