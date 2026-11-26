@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff8f5">
+<title>Wedding Memories</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff8f5;color:#432e2e;font-family:Montserrat,sans-serif}
+header{text-align:center;padding:48px 18px 30px;background:linear-gradient(135deg,#704444,#986363);color:#fff}
+h1,h2{font-family:"Cormorant Garamond",serif}
+h1{font-size:clamp(38px,7vw,62px);margin:0 0 8px}
+header p{font-size:12px;letter-spacing:2px;margin:0}
+main{max-width:1050px;margin:30px auto;padding:0 18px}
+.panel{background:#fff;border:1px solid #ead8d2;padding:26px;margin-bottom:30px;box-shadow:0 12px 35px rgba(91,54,54,.055)}
+h2{font-size:32px;margin:0 0 8px}
+.intro{font-size:13px;line-height:1.8;color:#795f5f}
+label{display:block;font-size:10px;letter-spacing:2px;font-weight:700;margin:18px 0 8px}
+input[type=text]{width:100%;padding:15px;border:1px solid #dec9c3;border-radius:10px;font:14px Montserrat,sans-serif;color:#432e2e;outline:none}
+input[type=text]:focus{border-color:#986363;box-shadow:0 0 0 3px rgba(152,99,99,.12)}
+.upload-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.upload-option{min-height:118px;border:1px solid #ead8d2;border-radius:14px;background:#fffaf8;color:#704444;padding:19px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.upload-option:hover{border-color:#986363;background:#fff5f1;transform:translateY(-2px)}
+.upload-option svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.upload-option strong{font-size:11px;letter-spacing:.8px}
+.upload-option span{font-size:10px;color:#987b75}
+.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.preview{display:none;margin-top:16px;padding:10px;border:1px solid #ead8d2;border-radius:13px;background:#fffaf8}
+.preview.visible{display:block}
+.preview img{display:block;width:100%;max-height:330px;object-fit:contain;border-radius:8px;background:#f5eeeb}
+.preview-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 2px;font-size:11px;color:#795f5f;overflow-wrap:anywhere}
+.remove-photo{border:0;background:transparent;color:#986363;font:600 11px Montserrat,sans-serif;cursor:pointer;padding:7px}
+.submit-button{width:100%;border:0;border-radius:11px;background:linear-gradient(135deg,#704444,#986363);color:#fff;padding:17px 20px;font:700 11px Montserrat,sans-serif;letter-spacing:1.8px;margin-top:18px;cursor:pointer;box-shadow:0 7px 17px rgba(112,68,68,.18);transition:transform .2s,opacity .2s}
+.submit-button:hover{transform:translateY(-1px)}
+.submit-button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.upload-note{text-align:center;font-size:10px;line-height:1.7;color:#987b75;margin:13px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.memory{background:#fff;border:1px solid #ead8d2;padding:8px}
+.memory img{display:block;width:100%;height:230px;object-fit:cover}
+.memory p{text-align:center;margin:12px 4px 8px;font-size:13px;font-weight:600}
+.flash{padding:12px 15px;background:#f2dfda;margin-bottom:15px;font-size:13px}
+.flash.error{background:#f7d5d0}
+.empty{text-align:center;padding:30px;color:#795f5f;font-size:13px}
+@media(max-width:520px){
+.panel{padding:19px}
+.memory img{height:210px}
+.upload-options{gap:9px}
+.upload-option{min-height:110px;padding:15px 7px}
+.upload-option strong{font-size:10px}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Wedding Memories</h1>
+<p>STEVENSON &amp; ZYRIL MAE · DECEMBER 12, 2026</p>
+</header>
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}
+<div class="flash {{ category }}">{{ message }}</div>
+{% endfor %}
+{% endwith %}
+
+<section class="panel">
+<h2>Share your moment</h2>
+<p class="intro">We would love to see the wedding through your eyes. Enter your name and share a special photo with us.</p>
+
+<form id="memoryForm" action="{{ url_for('guest_memories.upload') }}" method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+<label for="guest_name">YOUR NAME</label>
+<input id="guest_name" name="guest_name" type="text" maxlength="60" autocomplete="name" required placeholder="Enter your name">
+
+<label>CHOOSE HOW TO ADD YOUR PHOTO</label>
+
+<div class="upload-options">
+<button class="upload-option" type="button" id="cameraButton">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l1.5 2H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4.5L10 5z"/><circle cx="12" cy="13" r="3.5"/></svg>
+<strong>TAKE A PHOTO</strong>
+<span>Open your camera</span>
+</button>
+
+<button class="upload-option" type="button" id="galleryButton">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<strong>UPLOAD FROM GALLERY</strong>
+<span>Choose an existing photo</span>
+</button>
+</div>
+
+<input class="file-input" id="photoInput" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+
+<div class="preview" id="photoPreview">
+<img id="previewImage" alt="Selected wedding photo preview">
+<div class="preview-info">
+<span id="fileName">Photo selected</span>
+<button class="remove-photo" type="button" id="removePhoto">REMOVE</button>
+</div>
+</div>
+
+<button class="submit-button" id="submitButton" type="submit" disabled>SHARE MY MEMORY</button>
+<p class="upload-note">JPG, PNG, WEBP or GIF · Maximum 10 MB per photo<br>Your photo will appear in the shared wedding gallery after upload.</p>
+</form>
+</section>
+
+<section>
+<h2>Our Guest Memories</h2>
+<p class="intro">Photos shared by family and friends.</p>
+{% if memories %}
+<div class="grid">
+{% for memory in memories %}
+<article class="memory">
+<img src="{{ url_for('guest_memories.photo', photo_id=memory.id) }}" alt="Photo shared by {{ memory.name }}" loading="lazy">
+<p>{{ memory.name }}</p>
+</article>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">Be the first to share a wedding memory.</div>
+{% endif %}
+</section>
+</main>
+
+<script>
+(function(){
+    const form = document.getElementById("memoryForm");
+    const photoInput = document.getElementById("photoInput");
+    const cameraButton = document.getElementById("cameraButton");
+    const galleryButton = document.getElementById("galleryButton");
+    const preview = document.getElementById("photoPreview");
+    const previewImage = document.getElementById("previewImage");
+    const fileName = document.getElementById("fileName");
+    const submitButton = document.getElementById("submitButton");
+    const removeButton = document.getElementById("removePhoto");
+
+    let previewUrl = null;
+    let cameraStream = null;
+
+    // Build webcam interface without changing the existing page layout.
+    const cameraStyle = document.createElement("style");
+    cameraStyle.textContent = `
+        .webcam-overlay {
+            display:none; position:fixed; inset:0; z-index:99999;
+            background:rgba(20,15,30,.88); align-items:center;
+            justify-content:center; padding:18px;
+        }
+        .webcam-overlay.open { display:flex; }
+        .webcam-panel {
+            width:min(100%,560px); background:#fff; border-radius:20px;
+            padding:18px; text-align:center; color:#302547;
+            box-shadow:0 20px 70px rgba(0,0,0,.35);
+        }
+        .webcam-video {
+            width:100%; max-height:65vh; object-fit:cover;
+            background:#17131d; border-radius:14px;
+        }
+        .webcam-actions {
+            display:flex; gap:10px; justify-content:center;
+            flex-wrap:wrap; margin-top:15px;
+        }
+        .webcam-actions button {
+            border:0; border-radius:12px; padding:13px 20px;
+            font-weight:700; cursor:pointer;
+        }
+        .webcam-capture { background:#7555e8; color:white; }
+        .webcam-close { background:#eeeaf5; color:#302547; }
+        .webcam-message { font-size:14px; margin:10px 0; }
+    `;
+    document.head.appendChild(cameraStyle);
+
+    const cameraOverlay = document.createElement("div");
+    cameraOverlay.className = "webcam-overlay";
+    cameraOverlay.innerHTML = `
+        <div class="webcam-panel">
+            <h2 style="margin:4px 0 12px">Take a Photo</h2>
+            <video class="webcam-video" autoplay playsinline></video>
+            <p class="webcam-message">Position yourself in the camera frame.</p>
+            <div class="webcam-actions">
+                <button type="button" class="webcam-capture">CAPTURE PHOTO</button>
+                <button type="button" class="webcam-close">CANCEL</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(cameraOverlay);
+
+    const video = cameraOverlay.querySelector("video");
+    const captureButton = cameraOverlay.querySelector(".webcam-capture");
+    const closeButton = cameraOverlay.querySelector(".webcam-close");
+    const cameraMessage = cameraOverlay.querySelector(".webcam-message");
+
+    function stopCamera(){
+        if(cameraStream){
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+        video.srcObject = null;
+        cameraOverlay.classList.remove("open");
+    }
+
+    async function openCamera(){
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+            alert("Camera access is unavailable. Open this page using localhost or HTTPS and try again.");
+            return;
+        }
+
+        try {
+            cameraMessage.textContent = "Waiting for camera permission...";
+            cameraOverlay.classList.add("open");
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "user" },
+                audio: false
+            });
+
+            video.srcObject = cameraStream;
+            await video.play();
+            cameraMessage.textContent = "Position yourself in the camera frame.";
+        } catch(error) {
+            stopCamera();
+            console.error("Camera error:", error);
+
+            if(error.name === "NotAllowedError"){
+                alert("Camera permission was denied. Allow camera access in your browser settings, then try again.");
+            } else if(error.name === "NotFoundError"){
+                alert("No webcam was detected. Check that your laptop camera is connected and enabled.");
+            } else {
+                alert("Could not open your camera: " + error.message);
+            }
+        }
+    }
+
+    function clearSelection(){
+        stopCamera();
+        photoInput.value = "";
+
+        if(previewUrl){
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        previewImage.removeAttribute("src");
+        preview.classList.remove("visible");
+        submitButton.disabled = true;
+        fileName.textContent = "";
+    }
+
+    function showSelectedFile(file){
+        if(!file) return;
+
+        const allowed = ["image/jpeg","image/png","image/webp","image/gif"];
+
+        if(!allowed.includes(file.type)){
+            clearSelection();
+            alert("Please choose a JPG, PNG, WEBP or GIF image.");
+            return;
+        }
+
+        if(file.size > 10 * 1024 * 1024){
+            clearSelection();
+            alert("Your photo must be 10 MB or smaller.");
+            return;
+        }
+
+        if(previewUrl) URL.revokeObjectURL(previewUrl);
+
+        previewUrl = URL.createObjectURL(file);
+        previewImage.src = previewUrl;
+        fileName.textContent = file.name || "Camera photo";
+        preview.classList.add("visible");
+        submitButton.disabled = false;
+    }
+
+    cameraButton.addEventListener("click", openCamera);
+
+    galleryButton.addEventListener("click",function(){
+        stopCamera();
+        photoInput.accept = "image/jpeg,image/png,image/webp,image/gif";
+        photoInput.removeAttribute("capture");
+        photoInput.click();
+    });
+
+    captureButton.addEventListener("click",function(){
+        if(!video.videoWidth || !video.videoHeight){
+            alert("Camera is not ready yet. Please wait a moment.");
+            return;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        const context = canvas.getContext("2d");
+        context.drawImage(video,0,0,canvas.width,canvas.height);
+
+        canvas.toBlob(function(blob){
+            if(!blob){
+                alert("Could not capture the photo. Please try again.");
+                return;
+            }
+
+            const file = new File(
+                [blob],
+                "wedding-camera-" + Date.now() + ".jpg",
+                {type:"image/jpeg"}
+            );
+
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            photoInput.files = transfer.files;
+
+            stopCamera();
+            showSelectedFile(file);
+        },"image/jpeg",0.92);
+    });
+
+    closeButton.addEventListener("click",stopCamera);
+
+    cameraOverlay.addEventListener("click",function(event){
+        if(event.target === cameraOverlay) stopCamera();
+    });
+
+    removeButton.addEventListener("click",clearSelection);
+
+    photoInput.addEventListener("change",function(){
+        showSelectedFile(photoInput.files[0]);
+    });
+
+    form.addEventListener("submit",function(event){
+        if(!photoInput.files || !photoInput.files[0]){
+            event.preventDefault();
+            alert("Please take a photo or choose one from your gallery.");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "UPLOADING YOUR MEMORY...";
+    });
+
+    window.addEventListener("beforeunload",stopCamera);
+})();
+</script>
+</body>
+</html>

@@ -9,6 +9,9 @@ from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 
+from guest_memories import guest_memories
+app.register_blueprint(guest_memories)
+
 app.secret_key = os.environ.get(
     "SECRET_KEY",
     "stevenson-zyril-wedding-secret-key-change-this"

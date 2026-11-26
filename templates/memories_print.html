@@ -1,0 +1,36 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scan to Share Wedding Memories</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff8f5;color:#432e2e;font-family:Georgia,serif;text-align:center}
+.poster{max-width:760px;margin:35px auto;padding:35px 24px;border:2px solid #ead8d2;background:white}
+h1{font-size:clamp(38px,7vw,64px);font-weight:normal;margin:12px 0}
+h2{font-size:25px;font-weight:normal;letter-spacing:2px}
+p{font-family:Arial,sans-serif;line-height:1.7;font-size:16px}
+img{width:min(75vw,360px);height:auto;margin:18px auto}
+.names{font-family:Arial,sans-serif;font-size:12px;letter-spacing:3px}
+button{padding:14px 25px;background:#7e4b4b;color:white;border:0;cursor:pointer}
+@media print{
+body{background:white}
+.poster{margin:0 auto;border:0;max-width:none}
+.no-print{display:none}
+}
+</style>
+</head>
+<body>
+<main class="poster">
+<div class="names">STEVENSON &amp; ZYRIL MAE</div>
+<h1>Share Your Memories</h1>
+<h2>SCAN THE QR CODE</h2>
+<img src="{{ url_for('guest_memories.qr_svg') }}" alt="QR code to open the wedding memories gallery">
+<p>Scan with your phone, enter your name, and upload your favorite wedding photo.</p>
+<p>Let’s make one beautiful collection of memories together.</p>
+<div class="names">DECEMBER 12, 2026 · THE ROSE GARDEN</div>
+<p class="no-print"><button onclick="window.print()">PRINT THIS POSTER</button></p>
+</main>
+</body>
+</html>
